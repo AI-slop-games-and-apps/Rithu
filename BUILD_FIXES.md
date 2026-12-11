@@ -52,3 +52,27 @@ env:
   LANG: C.UTF-8
   LC_ALL: C.UTF-8
 ```
+
+---
+
+## 3. Android CI: `qt-cmake: No such file or directory` due to `install-qt-action@v4` `/Qt/` subdirectory
+
+### Failure
+The Android build step failed immediately when invoking `qt-cmake`:
+
+```text
+./qt-qml-app/scripts/build-android.sh: line 21: /home/runner/work/_temp/qt-android/6.9.3/android_arm64_v8a/bin/qt-cmake: No such file or directory
+Error: Process completed with exit code 127.
+```
+
+### Cause
+`jurplel/install-qt-action@v4` installs Qt inside a `Qt/` subdirectory under the configured `dir:` path (`<dir>/Qt/<version>/<arch>`), whereas the workflow passed `QT_HOST_PATH` and `QT_ANDROID_PATH` without `/Qt/` (missing `Qt` between `qt-host`/`qt-android` and `6.9.3`).
+
+### Fix
+Updated `QT_HOST_PATH` and `QT_ANDROID_PATH` in `.github/workflows/build.yml` to include `/Qt/`:
+
+```yaml
+QT_HOST_PATH: ${{ runner.temp }}/qt-host/Qt/6.9.3/gcc_64
+QT_ANDROID_PATH: ${{ runner.temp }}/qt-android/Qt/6.9.3/${{ matrix.qt_arch }}
+```
+

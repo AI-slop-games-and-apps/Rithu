@@ -183,8 +183,8 @@ jobs:
 
       - name: Build, align, sign, and verify APK
         env:
-          QT_HOST_PATH: ${{ runner.temp }}/qt-host/6.9.3/gcc_64
-          QT_ANDROID_PATH: ${{ runner.temp }}/qt-android/6.9.3/${{ matrix.qt_arch }}
+          QT_HOST_PATH: ${{ runner.temp }}/qt-host/Qt/6.9.3/gcc_64
+          QT_ANDROID_PATH: ${{ runner.temp }}/qt-android/Qt/6.9.3/${{ matrix.qt_arch }}
           ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
           ANDROID_NDK_ROOT: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
