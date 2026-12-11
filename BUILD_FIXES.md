@@ -76,3 +76,27 @@ QT_HOST_PATH: ${{ runner.temp }}/qt-host/Qt/6.9.3/gcc_64
 QT_ANDROID_PATH: ${{ runner.temp }}/qt-android/Qt/6.9.3/${{ matrix.qt_arch }}
 ```
 
+---
+
+## 4. Android CI: `qt-cmake: Permission denied` (Exit Code 126) on `host: all_os` Qt Archives
+
+### Failure
+Running the Android build script failed when executing `qt-cmake`:
+
+```text
+./qt-qml-app/scripts/build-android.sh: line 21: /home/runner/work/_temp/qt-android/Qt/6.9.3/android_armv7/bin/qt-cmake: Permission denied
+Error: Process completed with exit code 126.
+```
+
+### Cause
+When `jurplel/install-qt-action@v4` installs Qt Android packages using `host: all_os`, the cross-platform `.7z` archives extract wrapper scripts under `bin/` (such as `qt-cmake` and `qt-cmake-private`) without the POSIX executable (`+x`) permission bit.
+
+### Fix
+Added a `chmod +x` step in `qt-qml-app/scripts/build-android.sh` before invoking `qt-cmake` to ensure executables and wrapper scripts under `${QT_ANDROID_PATH}/bin`, `${QT_HOST_PATH}/bin`, and `${QT_HOST_PATH}/libexec` have execute permissions:
+
+```bash
+find "${QT_ANDROID_PATH}/bin" "${QT_HOST_PATH}/bin" "${QT_HOST_PATH}/libexec" \
+  -maxdepth 1 -type f ! -name "*.bat" ! -name "*.conf" -exec chmod +x {} + 2>/dev/null || true
+```
+
+

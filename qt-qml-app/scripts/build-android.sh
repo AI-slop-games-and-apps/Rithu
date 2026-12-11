@@ -18,6 +18,10 @@ BUILD_TOOLS_DIR="${ANDROID_SDK_ROOT}/build-tools/35.0.1"
 rm -rf "${BUILD_DIR}"
 mkdir -p "${BUILD_DIR}"
 
+# Cross-OS (all_os) Qt Android archives can extract without POSIX +x bits on wrapper scripts
+find "${QT_ANDROID_PATH}/bin" "${QT_HOST_PATH}/bin" "${QT_HOST_PATH}/libexec" \
+  -maxdepth 1 -type f ! -name "*.bat" ! -name "*.conf" -exec chmod +x {} + 2>/dev/null || true
+
 "${QT_ANDROID_PATH}/bin/qt-cmake" -S "${PROJECT_DIR}" -B "${BUILD_DIR}" \
   -G Ninja \
   -DCMAKE_MAKE_PROGRAM="$(command -v ninja)" \
