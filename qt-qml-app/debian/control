@@ -1,0 +1,14 @@
+Source: rithu
+Section: utils
+Priority: optional
+Maintainer: Rithu Maintainers <maintainers@rithu.example.org>
+Build-Depends: debhelper-compat (= 13), cmake, ninja-build, pkg-config, qt6-base-dev, qt6-declarative-dev, qt6-declarative-dev-tools
+Standards-Version: 4.7.0
+
+Package: rithu
+Architecture: any
+Depends: libc6, libstdc++6, libqt6core6t64 | libqt6core6, libqt6gui6t64 | libqt6gui6, libqt6qml6, libqt6quick6, libqt6quickcontrols2-6, libqt6network6t64 | libqt6network6, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-templates, qml6-module-qtquick-window
+Description: Cross-platform Material 3 local calendar
+ Rithu is a local-first Material 3 calendar application featuring Month and
+ Agenda views, recurring schedules, light and dark themes, and iCalendar (.ics)
+ export without cloud upload.

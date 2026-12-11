@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Rithu
+Comment=Cross-platform Material 3 local calendar
+Exec=rithu
+Icon=rithu
+Terminal=false
+Categories=Office;Calendar;Utility;

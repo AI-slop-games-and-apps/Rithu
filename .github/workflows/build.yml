@@ -1,0 +1,249 @@
+name: Cross-Platform Build & Release
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pages-build:
+    name: Web (GitHub Pages Build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Configure GitHub Pages
+        id: pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --legacy-peer-deps
+          else
+            npm install --legacy-peer-deps --no-audit --no-fund
+          fi
+
+      - name: Run unit tests
+        run: npx --yes tsx --test src/utils/*.test.ts
+
+      - name: Typecheck
+        run: npm run lint
+
+      - name: Build web bundle
+        env:
+          VITE_BASE_PATH: ${{ github.event_name == 'pull_request' && './' || format('{0}/', steps.pages.outputs.base_path) }}
+        run: |
+          npm run build
+          touch dist/.nojekyll
+          cp dist/index.html dist/404.html
+
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  pages-deploy:
+    name: Deploy GitHub Pages
+    needs: [pages-build]
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  debian:
+    name: Debian (.deb ${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    container:
+      image: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt 6 & build tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config fakeroot dpkg-dev \
+            qt6-base-dev qt6-declarative-dev qt6-declarative-dev-tools
+
+      - name: Build Debian package
+        run: |
+          chmod +x qt-qml-app/scripts/build-debian.sh
+          ./qt-qml-app/scripts/build-debian.sh "${{ matrix.arch }}"
+          cp qt-qml-app/build-debian-${{ matrix.arch }}/rithu_1.0.0_${{ matrix.arch }}.deb \
+             rithu-debian-${{ matrix.arch }}.deb
+
+      - name: Upload Debian artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rithu-debian-${{ matrix.arch }}
+          path: rithu-debian-${{ matrix.arch }}.deb
+
+  android:
+    name: Android (.apk ${{ matrix.abi }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - abi: arm64-v8a
+            qt_arch: android_arm64_v8a
+          - abi: armeabi-v7a
+            qt_arch: android_armv7
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Ninja
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install pinned Android platforms, build-tools, and NDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager \
+            "platforms;android-34" \
+            "platforms;android-35" \
+            "build-tools;35.0.1" \
+            "ndk;27.2.12479018"
+
+      - name: Install Host Qt 6.9.3
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.9.3'
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          modules: qtshadertools
+          dir: ${{ runner.temp }}/qt-host
+          cache: true
+
+      - name: Install Android Qt 6.9.3 (${{ matrix.qt_arch }})
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.9.3'
+          host: all_os
+          target: android
+          arch: ${{ matrix.qt_arch }}
+          modules: qtshadertools
+          dir: ${{ runner.temp }}/qt-android
+          cache: true
+
+      - name: Build, align, sign, and verify APK
+        env:
+          QT_HOST_PATH: ${{ runner.temp }}/qt-host/6.9.3/gcc_64
+          QT_ANDROID_PATH: ${{ runner.temp }}/qt-android/6.9.3/${{ matrix.qt_arch }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
+          ANDROID_NDK_ROOT: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x qt-qml-app/scripts/build-android.sh
+          ./qt-qml-app/scripts/build-android.sh "${{ matrix.abi }}"
+          cp qt-qml-app/build-android-${{ matrix.abi }}/rithu-1.0.0-${{ matrix.abi }}.apk \
+             rithu-android-${{ matrix.abi }}.apk
+
+      - name: Upload Android artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rithu-android-${{ matrix.abi }}
+          path: rithu-android-${{ matrix.abi }}.apk
+
+  release:
+    name: Publish GitHub Release
+    needs: [debian, android]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download all native artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish release with retry wrapper
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          retry_gh() {
+            local attempt=1
+            local max_attempts=4
+            while true; do
+              if "$@"; then
+                return 0
+              fi
+              if [ "$attempt" -ge "$max_attempts" ]; then
+                return 1
+              fi
+              sleep $((attempt * 5))
+              attempt=$((attempt + 1))
+            done
+          }
+
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+            if retry_gh gh release view "${TAG}" >/dev/null 2>&1; then
+              retry_gh gh release upload "${TAG}" release-assets/* --clobber
+            else
+              retry_gh gh release create "${TAG}" release-assets/* --title "Rithu ${TAG}" --generate-notes
+            fi
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -f latest "${GITHUB_SHA}"
+            git push -f origin refs/tags/latest
+            sleep 3
+            if retry_gh gh release view latest >/dev/null 2>&1; then
+              retry_gh gh release edit latest --title "Rithu Latest" --notes "Rolling latest build from ${GITHUB_SHA}."
+              retry_gh gh release upload latest release-assets/* --clobber
+            else
+              retry_gh gh release create latest release-assets/* --title "Rithu Latest" --notes "Rolling latest build from ${GITHUB_SHA}."
+            fi
+          fi
