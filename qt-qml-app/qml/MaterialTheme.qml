@@ -84,4 +84,11 @@ QtObject {
         if (categoryId === "deadline") return "#c2410c"
         return primary
     }
+
+    function categoryName(categoryId) {
+        if (categoryId === "personal") return qsTr("Personal")
+        if (categoryId === "focus") return qsTr("Focus")
+        if (categoryId === "deadline") return qsTr("Deadlines")
+        return qsTr("Work")
+    }
 }

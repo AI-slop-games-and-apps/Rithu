@@ -44,8 +44,12 @@ qt_add_qml_module(rithu
         qml/Main.qml
         qml/MaterialTheme.qml
         qml/VectorIcon.qml
+        qml/Sidebar.qml
         qml/MonthView.qml
+        qml/WeekView.qml
+        qml/DayView.qml
         qml/AgendaView.qml
+        qml/EventDetailDrawer.qml
         qml/EventDialog.qml
         qml/SettingsPage.qml
     RESOURCES

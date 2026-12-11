@@ -11,15 +11,15 @@ This document tracks every screen and behavior across Web (React) and Native (Qt
 
 ## Calendar Views
 
-- [x] **Month View**: 6×7 calendar grid honoring Monday or Sunday week start, today badge, category-colored event strips, overflow expansion, and double-click/tap date creation.
-- [x] **Week View** (Web): 7-day hourly timeline (06:00–22:00) with all-day strip, side-by-side column layout for overlapping events, and click-slot event creation.
-- [x] **Day View** (Web): Focused single-day schedule with all-day strip and clickable hour slots.
+- [x] **Month View**: 6×7 calendar grid honoring Monday or Sunday week start, today badge, category-colored event strips, overflow expansion (`+N more` → Day view), clickable events, and double-click/tap date creation.
+- [x] **Week View**: 7-day hourly timeline (06:00–22:00) with all-day strip, side-by-side column layout for overlapping events, and click-slot event creation.
+- [x] **Day View**: Focused single-day schedule with all-day strip, overlap column layout, Add-to-Day shortcut, and clickable hour slots.
 - [x] **Agenda View**: Chronological grouped list with live search, category filter, inline icon-only star & repeat indicators to prevent narrow mobile overflow, and clear empty state.
 
 ## Event Workflows
 
 - [x] **Create & Edit Event**: Material 3 dialog (`28px` radius) with title, date, all-day toggle, start/end times, calendar category (`Work`, `Personal`, `Focus`, `Deadlines`), recurrence (`None`, `Daily`, `Weekly`, `Monthly` + optional end date), location, and notes.
-- [x] **Validation**: Rejects empty titles, inverted end times, and repeat end dates earlier than the event date with inline error messages (no silent fallbacks).
+- [x] **Validation**: Rejects empty titles, titles over 120 characters, inverted end times, and repeat end dates earlier than the event date with inline error messages (no silent fallbacks).
 - [x] **Event Detail Drawer**: Inspect full metadata, star/unstar, edit, duplicate, export single `.ics`, or delete.
 
 ## Settings & Data Portability

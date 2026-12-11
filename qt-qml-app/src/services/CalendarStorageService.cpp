@@ -48,15 +48,27 @@ QList<CalendarEvent> CalendarStorageService::buildSeedEvents() const {
 
     CalendarEvent e3;
     e3.id = QStringLiteral("seed-3");
-    e3.title = QStringLiteral("Sprint Milestone Freeze");
-    e3.date = today.addDays(2).toString(Qt::ISODate);
-    e3.allDay = true;
-    e3.category = QStringLiteral("deadline");
-    e3.notes = QStringLiteral("Tag v1.0.0 release candidate and inspect automated build artifacts.");
-    e3.starred = true;
+    e3.title = QStringLiteral("Evening Trail Run");
+    e3.date = today.addDays(1).toString(Qt::ISODate);
+    e3.startTime = QStringLiteral("17:30");
+    e3.endTime = QStringLiteral("18:30");
+    e3.category = QStringLiteral("personal");
+    e3.recurrence = QStringLiteral("weekly");
+    e3.location = QStringLiteral("Cedar Ridge Loop");
+    e3.notes = QStringLiteral("Easy 6 km pace with recovery stretches.");
     e3.updatedAt = nowIso;
 
-    return {e1, e2, e3};
+    CalendarEvent e4;
+    e4.id = QStringLiteral("seed-4");
+    e4.title = QStringLiteral("Sprint Milestone Freeze");
+    e4.date = today.addDays(2).toString(Qt::ISODate);
+    e4.allDay = true;
+    e4.category = QStringLiteral("deadline");
+    e4.notes = QStringLiteral("Tag v1.0.0 release candidate and inspect automated build artifacts.");
+    e4.starred = true;
+    e4.updatedAt = nowIso;
+
+    return {e1, e2, e3, e4};
 }
 
 QList<CalendarEvent> CalendarStorageService::loadEvents() const {
@@ -136,6 +148,11 @@ AppSettings CalendarStorageService::loadSettings() const {
     settings.followSystemTheme = obj.value(QStringLiteral("followSystemTheme")).toBool(false);
     settings.weekStartsOn = obj.value(QStringLiteral("weekStartsOn")).toInt(1);
     settings.use24Hour = obj.value(QStringLiteral("use24Hour")).toBool(false);
+    const QString view = obj.value(QStringLiteral("defaultView")).toString(QStringLiteral("month"));
+    if (view == QStringLiteral("month") || view == QStringLiteral("week") ||
+        view == QStringLiteral("day") || view == QStringLiteral("agenda")) {
+        settings.defaultView = view;
+    }
     for (const auto &v : obj.value(QStringLiteral("hiddenCategories")).toArray()) {
         settings.hiddenCategories.append(v.toString());
     }
@@ -149,6 +166,7 @@ bool CalendarStorageService::saveSettings(const AppSettings &settings) const {
     obj.insert(QStringLiteral("followSystemTheme"), settings.followSystemTheme);
     obj.insert(QStringLiteral("weekStartsOn"), settings.weekStartsOn);
     obj.insert(QStringLiteral("use24Hour"), settings.use24Hour);
+    obj.insert(QStringLiteral("defaultView"), settings.defaultView);
     QJsonArray hidden;
     for (const auto &c : settings.hiddenCategories) {
         hidden.append(c);

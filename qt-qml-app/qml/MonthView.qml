@@ -6,6 +6,8 @@ import Rithu
 ColumnLayout {
     id: root
     signal createForDate(string isoDate)
+    signal selectOccurrence(var item)
+    signal openDayView(string isoDate)
     spacing: 12
 
     // Period Toolbar
@@ -98,7 +100,11 @@ ColumnLayout {
                 Repeater {
                     model: calendarModel.monthCells
                     delegate: Rectangle {
+                        id: cellRect
                         required property var modelData
+                        readonly property int maxVisibleChips: cellRect.height >= 110 ? 3 : 2
+                        readonly property int overflowCount: Math.max(0, modelData.events.length - maxVisibleChips)
+
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         color: modelData.isSelected
@@ -106,6 +112,14 @@ ColumnLayout {
                             : (modelData.inCurrentMonth ? MaterialTheme.surfaceContainerLowest : MaterialTheme.surface)
                         border.color: MaterialTheme.outlineVariant
                         border.width: 0.5
+                        clip: true
+
+                        // Background click/double-click placed behind event chips
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: calendarModel.selectedDate = cellRect.modelData.isoDate
+                            onDoubleClicked: root.createForDate(cellRect.modelData.isoDate)
+                        }
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -116,34 +130,36 @@ ColumnLayout {
                                 width: 26
                                 height: 26
                                 radius: 13
-                                color: modelData.isToday
+                                color: cellRect.modelData.isToday
                                     ? MaterialTheme.primary
-                                    : (modelData.isSelected ? MaterialTheme.secondaryContainer : "transparent")
+                                    : (cellRect.modelData.isSelected ? MaterialTheme.secondaryContainer : "transparent")
 
                                 Label {
                                     anchors.centerIn: parent
-                                    text: modelData.dayNumber
+                                    text: cellRect.modelData.dayNumber
                                     font.pixelSize: 12
                                     font.weight: Font.DemiBold
-                                    color: modelData.isToday
+                                    color: cellRect.modelData.isToday
                                         ? MaterialTheme.onPrimary
-                                        : (modelData.inCurrentMonth ? MaterialTheme.onSurface : MaterialTheme.outline)
+                                        : (cellRect.modelData.isSelected
+                                            ? MaterialTheme.onSecondaryContainer
+                                            : (cellRect.modelData.inCurrentMonth ? MaterialTheme.onSurface : MaterialTheme.outline))
                                 }
                             }
 
                             Repeater {
-                                model: modelData.events.slice(0, 2)
+                                model: cellRect.modelData.events.slice(0, cellRect.maxVisibleChips)
                                 delegate: Rectangle {
                                     required property var modelData
                                     Layout.fillWidth: true
-                                    implicitHeight: 18
-                                    radius: 4
+                                    implicitHeight: 19
+                                    radius: 5
                                     color: MaterialTheme.categoryBg(modelData.category)
 
                                     Label {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 4
-                                        anchors.rightMargin: 4
+                                        anchors.leftMargin: 5
+                                        anchors.rightMargin: 5
                                         verticalAlignment: Text.AlignVCenter
                                         text: modelData.title
                                         font.pixelSize: 10
@@ -151,16 +167,36 @@ ColumnLayout {
                                         color: MaterialTheme.categoryFg(modelData.category)
                                         elide: Text.ElideRight
                                     }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.selectOccurrence(modelData)
+                                    }
+                                }
+                            }
+
+                            // Overflow "+N more" trigger
+                            Label {
+                                visible: cellRect.overflowCount > 0
+                                Layout.fillWidth: true
+                                text: qsTr("+%1 more").arg(cellRect.overflowCount)
+                                font.pixelSize: 10
+                                font.weight: Font.DemiBold
+                                color: MaterialTheme.primary
+                                leftPadding: 4
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        calendarModel.selectedDate = cellRect.modelData.isoDate
+                                        root.openDayView(cellRect.modelData.isoDate)
+                                    }
                                 }
                             }
 
                             Item { Layout.fillHeight: true }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: calendarModel.selectedDate = modelData.isoDate
-                            onDoubleClicked: root.createForDate(modelData.isoDate)
                         }
                     }
                 }

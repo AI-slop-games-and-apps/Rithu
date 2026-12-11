@@ -32,11 +32,12 @@ Section: utils
 Priority: optional
 Architecture: ${ARCH}
 Maintainer: Rithu Maintainers <maintainers@rithu.example.org>
-Depends: libc6, libstdc++6, libqt6core6t64 | libqt6core6, libqt6gui6t64 | libqt6gui6, libqt6qml6, libqt6quick6, libqt6quickcontrols2-6, libqt6network6t64 | libqt6network6, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-templates, qml6-module-qtquick-window
+Depends: libc6, libstdc++6, libqt6core6t64 | libqt6core6, libqt6gui6t64 | libqt6gui6, libqt6qml6, libqt6quick6, libqt6quickcontrols2-6, libqt6network6t64 | libqt6network6, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-dialogs, qml6-module-qtquick-layouts, qml6-module-qtquick-templates, qml6-module-qtquick-window
 Description: Cross-platform Material 3 local calendar
- Rithu is a local-first Material 3 calendar application featuring Month and
- Agenda views, recurring schedules, light and dark themes, and iCalendar (.ics)
- export.
+ Rithu is a local-first Material 3 calendar application featuring Month, Week,
+ Day, and Agenda views, live search, category filters, recurring schedules,
+ customizable Material 3 color seeds with light/dark/system themes, and
+ RFC 5545 iCalendar (.ics) import and export without cloud upload.
 EOF
 
 OUT_DEB="${BUILD_DIR}/${APP_SLUG}_${VERSION}_${ARCH}.deb"

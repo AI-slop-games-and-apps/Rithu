@@ -27,6 +27,14 @@ struct EventOccurrence {
     bool isRecurringInstance = false;
 };
 
+struct PositionedEvent {
+    EventOccurrence occurrence;
+    int startMinutes = 0;
+    int endMinutes = 0;
+    int column = 0;
+    int totalColumns = 1;
+};
+
 struct MonthCell {
     QString isoDate;
     int dayNumber = 1;
@@ -40,5 +48,6 @@ struct AppSettings {
     bool followSystemTheme = false;
     int weekStartsOn = 1;                             // 0 = Sunday, 1 = Monday
     bool use24Hour = false;
+    QString defaultView = QStringLiteral("month");    // month, week, day, agenda
     QStringList hiddenCategories;
 };
