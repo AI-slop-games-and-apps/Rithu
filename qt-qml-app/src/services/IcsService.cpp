@@ -134,8 +134,8 @@ QString IcsService::serializeEvents(const QList<CalendarEvent> &events) {
             QString eTime = ev.endTime;
             sTime.remove(QLatin1Char(':'));
             eTime.remove(QLatin1Char(':'));
-            lines << QStringLiteral("DTSTART:%1T%200").arg(compactDate, sTime);
-            lines << QStringLiteral("DTEND:%1T%200").arg(compactDate, eTime);
+            lines << (QStringLiteral("DTSTART:") + compactDate + QLatin1Char('T') + sTime + QStringLiteral("00"));
+            lines << (QStringLiteral("DTEND:") + compactDate + QLatin1Char('T') + eTime + QStringLiteral("00"));
         }
         lines << QStringLiteral("SUMMARY:%1").arg(escapeIcs(ev.title));
         lines << QStringLiteral("CATEGORIES:%1").arg(ev.category.toUpper());
